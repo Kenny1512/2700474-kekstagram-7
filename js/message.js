@@ -5,6 +5,7 @@ const errorTemplateElement = document.querySelector('#error').content.querySelec
 
 const showAlert = (message) => {
   const alertContainer = document.createElement('div');
+  alertContainer.classList.add('data-error');
   alertContainer.style.zIndex = '100';
   alertContainer.style.position = 'fixed';
   alertContainer.style.left = '0';
