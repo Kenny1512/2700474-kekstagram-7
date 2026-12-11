@@ -1,9 +1,16 @@
 import { resetScale } from './scale.js';
 import { resetEffects } from './effect.js';
+import { sendData } from './api.js';
+import { showSuccessMessage, showErrorMessage } from './message.js';
 
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
 const VALID_HASHTAG_REGEX = /^#[a-zа-яё0-9]{1,19}$/i;
+
+const SubmitButtonText = {
+  IDLE: 'Опубликовать',
+  SENDING: 'Публикую...',
+};
 
 const ErrorText = {
   INVALID_COUNT: `Максимум ${MAX_HASHTAG_COUNT} хэш-тегов`,
@@ -18,6 +25,7 @@ const imgUploadOverlayElement = imgUploadFormElement.querySelector('.img-upload_
 const cancelButtonElement = imgUploadFormElement.querySelector('.img-upload__cancel');
 const hashtagInputElement = imgUploadFormElement.querySelector('.text__hashtags');
 const commentInputElement = imgUploadFormElement.querySelector('.text__description');
+const submitButtonElement = imgUploadFormElement.querySelector('.img-upload__submit');
 
 const pristine = new Pristine(imgUploadFormElement, {
   classTo: 'img-upload__field-wrapper',
@@ -31,7 +39,6 @@ const normalizeTags = (tagString) => tagString
   .filter((tag) => Boolean(tag.length));
 
 const hasValidTags = (value) => normalizeTags(value).every((tag) => VALID_HASHTAG_REGEX.test(tag));
-
 const hasValidCount = (value) => normalizeTags(value).length <= MAX_HASHTAG_COUNT;
 
 const hasUniqueTags = (value) => {
@@ -41,38 +48,23 @@ const hasUniqueTags = (value) => {
 
 const hasValidCommentLength = (value) => value.length <= MAX_COMMENT_LENGTH;
 
-pristine.addValidator(
-  hashtagInputElement,
-  hasValidCount,
-  ErrorText.INVALID_COUNT,
-  3,
-  true
-);
+pristine.addValidator(hashtagInputElement, hasValidCount, ErrorText.INVALID_COUNT, 3, true);
+pristine.addValidator(hashtagInputElement, hasUniqueTags, ErrorText.NOT_UNIQUE, 2, true);
+pristine.addValidator(hashtagInputElement, hasValidTags, ErrorText.INVALID_PATTERN, 1, true);
+pristine.addValidator(commentInputElement, hasValidCommentLength, ErrorText.INVALID_COMMENT_LENGTH);
 
-pristine.addValidator(
-  hashtagInputElement,
-  hasUniqueTags,
-  ErrorText.NOT_UNIQUE,
-  2,
-  true
-);
+const blockSubmitButton = () => {
+  submitButtonElement.disabled = true;
+  submitButtonElement.textContent = SubmitButtonText.SENDING;
+};
 
-pristine.addValidator(
-  hashtagInputElement,
-  hasValidTags,
-  ErrorText.INVALID_PATTERN,
-  1,
-  true
-);
-
-pristine.addValidator(
-  commentInputElement,
-  hasValidCommentLength,
-  ErrorText.INVALID_COMMENT_LENGTH
-);
+const unblockSubmitButton = () => {
+  submitButtonElement.disabled = false;
+  submitButtonElement.textContent = SubmitButtonText.IDLE;
+};
 
 const onDocumentKeydown = (evt) => {
-  if (evt.key === 'Escape') {
+  if (evt.key === 'Escape' && !document.querySelector('.error')) {
     evt.preventDefault();
     closeImgUploadModal();
   }
@@ -102,19 +94,27 @@ const onInputKeydown = (evt) => {
   }
 };
 
-const onFileInputChange = () => {
-  openImgUploadModal();
-};
-
-const onCancelButtonClick = () => {
-  closeImgUploadModal();
-};
+const onFileInputChange = () => openImgUploadModal();
+const onCancelButtonClick = () => closeImgUploadModal();
 
 const onFormSubmit = (evt) => {
+  evt.preventDefault();
+
   const isValid = pristine.validate();
   if (!isValid) {
-    evt.preventDefault();
+    return;
   }
+
+  blockSubmitButton();
+  sendData(new FormData(evt.target))
+    .then(() => {
+      closeImgUploadModal();
+      showSuccessMessage();
+    })
+    .catch(() => {
+      showErrorMessage();
+    })
+    .finally(unblockSubmitButton);
 };
 
 const initUploadForm = () => {
