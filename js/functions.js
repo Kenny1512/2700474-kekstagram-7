@@ -1,5 +1,14 @@
 import {messages, names, descriptions} from './data.js';
 
+const debounce = (callback, timeoutDelay = 500) => {
+  let timeoutId;
+
+  return (...rest) => {
+    clearTimeout(timeoutId);
+    timeoutId = setTimeout(() => callback.apply(this, rest), timeoutDelay);
+  };
+};
+
 const getRandomInt = function (min, max) {
   min = Math.ceil(min);
   max = Math.floor(max);
@@ -65,4 +74,4 @@ const generatePhotos = function (count = 25) {
   return photos;
 };
 
-export {getRandomInt, getUniqueID, createComment, getComments, createPhotoDescription, generatePhotos};
+export {getRandomInt, getUniqueID, createComment, getComments, createPhotoDescription, generatePhotos, debounce};
