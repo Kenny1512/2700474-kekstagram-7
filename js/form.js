@@ -3,6 +3,7 @@ import { resetEffects } from './effect.js';
 import { sendData } from './api.js';
 import { showSuccessMessage, showErrorMessage } from './message.js';
 
+const FILE_TYPES = ['jpg', 'jpeg', 'png'];
 const MAX_HASHTAG_COUNT = 5;
 const MAX_COMMENT_LENGTH = 140;
 const VALID_HASHTAG_REGEX = /^#[a-zа-яё0-9]{1,19}$/i;
@@ -26,6 +27,8 @@ const cancelButtonElement = imgUploadFormElement.querySelector('.img-upload__can
 const hashtagInputElement = imgUploadFormElement.querySelector('.text__hashtags');
 const commentInputElement = imgUploadFormElement.querySelector('.text__description');
 const submitButtonElement = imgUploadFormElement.querySelector('.img-upload__submit');
+const photoPreviewElement = imgUploadFormElement.querySelector('.img-upload__preview img');
+const effectsPreviewsElements = imgUploadFormElement.querySelectorAll('.effects__preview');
 
 const pristine = new Pristine(imgUploadFormElement, {
   classTo: 'img-upload__field-wrapper',
@@ -94,7 +97,22 @@ const onInputKeydown = (evt) => {
   }
 };
 
-const onFileInputChange = () => openImgUploadModal();
+const onFileInputChange = () => {
+  const file = imgUploadInputElement.files[0];
+  const fileName = file.name.toLowerCase();
+  const matches = FILE_TYPES.some((it) => fileName.endsWith(it));
+
+  if (matches) {
+    const url = URL.createObjectURL(file);
+    photoPreviewElement.src = url;
+    effectsPreviewsElements.forEach((preview) => {
+      preview.style.backgroundImage = `url(${url})`;
+    });
+  }
+
+  openImgUploadModal();
+};
+
 const onCancelButtonClick = () => closeImgUploadModal();
 
 const onFormSubmit = (evt) => {
